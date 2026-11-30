@@ -1,4 +1,4 @@
-﻿import { defineStore } from 'pinia'
+import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import authService from '@/services/authService'
 
@@ -11,6 +11,18 @@ export const useAuthStore = defineStore('auth', () => {
   // Getter
   const isLoggedIn = computed(() => Boolean(token.value))
   const isAdmin = computed(() => user.value?.role === 'admin')
+  const initials = computed(() => {
+    const nama = user.value?.name?.trim()
+
+    if (!nama) return ''
+
+    return nama
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((bagian) => bagian.charAt(0))
+      .join('')
+      .toUpperCase()
+  })
 
   // Action login
   async function login(email, password) {
@@ -42,6 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     isLoggedIn,
     isAdmin,
+    initials,
     login,
     logout,
   }

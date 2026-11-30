@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -65,7 +65,7 @@ async function keluar() {
       </div>
 
       <div class="avatar" aria-hidden="true">
-        {{ auth.user?.name?.charAt(0) }}
+        {{ auth.initials }}
       </div>
 
       <button class="logout" title="Keluar" @click="keluar">
