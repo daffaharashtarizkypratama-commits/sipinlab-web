@@ -13,9 +13,13 @@ import AppIcon from '@/components/base/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 const auth = useAuthStore()
 const toast = useToastStore()
+
+const dialogHapus = ref(false)
+const kategoriTerpilih = ref(null)
 
 const daftar = ref([])
 const loading = ref(true)
@@ -90,15 +94,27 @@ async function simpan() {
   }
 }
 
-async function hapus(k) {
-  if (!confirm(`Hapus kategori "${k.nama}"?`)) return
+function konfirmasiHapus(k) {
+  kategoriTerpilih.value = k
+  dialogHapus.value = true
+}
+
+function batalHapus() {
+  dialogHapus.value = false
+  kategoriTerpilih.value = null
+}
+
+async function hapus() {
+  if (!kategoriTerpilih.value) return
 
   try {
-    const hasil = await deleteKategori(k.id)
+    const hasil = await deleteKategori(kategoriTerpilih.value.id)
     toast.success(hasil.message)
-    muat()
+    batalHapus()
+    await muat()
   } catch (error) {
     toast.error(pesanGalat(error))
+    batalHapus()
   }
 }
 
@@ -198,7 +214,7 @@ onMounted(muat)
                       v-if="auth.isAdmin"
                       variant="danger"
                       size="sm"
-                      @click="hapus(k)"
+                      @click="konfirmasiHapus(k)"
                     >
                       <AppIcon name="trash" :size="16" />
                     </BaseButton>
@@ -211,7 +227,14 @@ onMounted(muat)
       </section>
     </div>
   </div>
-</template>
+  <ConfirmDialog
+    :show="dialogHapus"
+    title="Hapus Kategori"
+    :message="`Apakah Anda yakin ingin menghapus kategori ${kategoriTerpilih?.nama ?? ''}?`"
+    confirm-text="Ya, Hapus"
+    @confirm="hapus"
+    @cancel="batalHapus"
+  /></template>
 
 <style scoped>
 .page-header {
@@ -336,5 +359,6 @@ onMounted(muat)
   }
 }
 </style>
+
 
 

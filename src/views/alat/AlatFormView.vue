@@ -1,6 +1,6 @@
-﻿<script setup>
+<script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
 import { createAlat, getAlatById, updateAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
@@ -35,6 +35,26 @@ const galat = ref('')
 const opsiKategori = ref([])
 const menyimpan = ref(false)
 const infoStok = ref('')
+const dataAwal = ref('')
+const berhasilDisimpan = ref(false)
+
+function ambilSnapshot() {
+  return JSON.stringify(form)
+}
+
+function formBerubah() {
+  return dataAwal.value !== '' && ambilSnapshot() !== dataAwal.value
+}
+
+onBeforeRouteLeave(() => {
+  if (berhasilDisimpan.value || !formBerubah()) {
+    return true
+  }
+
+  return window.confirm(
+    'Formulir memiliki perubahan yang belum disimpan. Yakin ingin meninggalkan halaman ini?'
+  )
+})
 
 function validasiKlien() {
   const e = {}
@@ -67,6 +87,7 @@ async function simpan() {
       ? await updateAlat(props.id, payload)
       : await createAlat(payload)
 
+    berhasilDisimpan.value = true
     toast.success(hasil.message)
     router.push({ name: 'alat' })
   } catch (error) {
@@ -107,9 +128,14 @@ onMounted(async () => {
 
       infoStok.value =
         `${alat.jumlah_tersedia} unit tersedia, ${dipinjam} unit sedang dipinjam.`
+      dataAwal.value = ambilSnapshot()
     }
   } catch (error) {
     galat.value = pesanGalat(error)
+  } finally {
+    if (!modeUbah.value) {
+      dataAwal.value = ambilSnapshot()
+    }
   }
 })
 </script>

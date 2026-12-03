@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -15,11 +15,15 @@ import StatusBadge from '@/components/base/StatusBadge.vue'
 import PaginationBar from '@/components/base/PaginationBar.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToastStore()
+
+const dialogHapus = ref(false)
+const alatTerpilih = ref(null)
 
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -102,15 +106,27 @@ function gantiHalaman(halaman) {
   muatAlat()
 }
 
-async function hapus(alat) {
-  if (!confirm(`Hapus alat "${alat.nama}"?`)) return
+function konfirmasiHapus(alat) {
+  alatTerpilih.value = alat
+  dialogHapus.value = true
+}
+
+function batalHapus() {
+  dialogHapus.value = false
+  alatTerpilih.value = null
+}
+
+async function hapus() {
+  if (!alatTerpilih.value) return
 
   try {
-    const hasil = await deleteAlat(alat.id)
+    const hasil = await deleteAlat(alatTerpilih.value.id)
     toast.success(hasil.message)
-    muatAlat()
+    batalHapus()
+    await muatAlat()
   } catch (error) {
     toast.error(pesanGalat(error))
+    batalHapus()
   }
 }
 onMounted(() => {
@@ -180,10 +196,13 @@ onMounted(() => {
               <td><StatusBadge :value="alat.kondisi" /></td>
               <td>
                 <div class="actions">
+                  <BaseButton variant="secondary" size="sm" @click="router.push({ name: 'alat-detail', params: { id: alat.id } })">
+                    <AppIcon name="eye" :size="16" /> Detail
+                  </BaseButton>
                   <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
                     <AppIcon name="edit" :size="16" /> Ubah
                   </BaseButton>
-                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
+                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="konfirmasiHapus(alat)">
                     <AppIcon name="trash" :size="16" /> Hapus
                   </BaseButton>
                 </div>
@@ -200,7 +219,14 @@ onMounted(() => {
       <PaginationBar :meta="meta" @change="gantiHalaman" />
     </section>
   </div>
-</template>
+  <ConfirmDialog
+    :show="dialogHapus"
+    title="Hapus Alat"
+    :message="`Apakah Anda yakin ingin menghapus alat ${alatTerpilih?.nama ?? ''}?`"
+    confirm-text="Ya, Hapus"
+    @confirm="hapus"
+    @cancel="batalHapus"
+  /></template>
 
 <style scoped>
 .page-header {
@@ -315,6 +341,7 @@ code {
   }
 }
 </style>
+
 
 
 

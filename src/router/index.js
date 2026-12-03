@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LoginView from '@/views/LoginView.vue'
@@ -32,6 +32,13 @@ const routes = [
         name: 'alat-tambah',
         component: () => import('@/views/alat/AlatFormView.vue'),
         meta: { title: 'Tambah Alat' },
+      },
+      {
+        path: 'alat/:id',
+        name: 'alat-detail',
+        component: () => import('@/views/alat/AlatDetailView.vue'),
+        props: true,
+        meta: { title: 'Detail Alat' },
       },
       {
         path: 'alat/:id/ubah',
