@@ -20,7 +20,20 @@ defineEmits(['update:modelValue'])
       <span v-if="required" class="required-mark">*</span>
     </label>
 
+    <textarea
+      v-if="type === 'textarea'"
+      :value="modelValue"
+      :placeholder="placeholder"
+      :required="required"
+      :disabled="disabled"
+      class="field-control field-textarea"
+      :class="{ invalid: error }"
+      :aria-invalid="Boolean(error)"
+      @input="$emit('update:modelValue', $event.target.value)"
+    ></textarea>
+
     <input
+      v-else
       :type="type"
       :value="modelValue"
       :placeholder="placeholder"
@@ -80,6 +93,12 @@ defineEmits(['update:modelValue'])
 .field-control:disabled {
   background: var(--color-bg);
   cursor: not-allowed;
+}
+
+.field-textarea {
+  min-height: 100px;
+  resize: vertical;
+  font: inherit;
 }
 
 .field-error {

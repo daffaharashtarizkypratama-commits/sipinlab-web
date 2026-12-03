@@ -1,9 +1,12 @@
 ﻿<script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { getAlat } from '@/services/alatService'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { deleteAlat, getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
+import { opsiKondisi } from '@/utils/format'
 import AppIcon from '@/components/base/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -13,7 +16,10 @@ import PaginationBar from '@/components/base/PaginationBar.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
 
+const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const toast = useToastStore()
 
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -22,8 +28,23 @@ const loading = ref(false)
 const galat = ref('')
 
 // Parameter pencarian yang dikirim ke API
-const filter = reactive({ search: '', kategori_id: '', page: 1 })
+const filter = reactive({
+  search: typeof route.query.search === 'string' ? route.query.search : '',
+  kategori_id: typeof route.query.kategori_id === 'string' ? route.query.kategori_id : '',
+  kondisi: typeof route.query.kondisi === 'string' ? route.query.kondisi : '',
+  page: Math.max(1, Number.parseInt(route.query.page, 10) || 1),
+})
 
+function sinkronkanUrl() {
+  router.replace({
+    query: {
+      search: filter.search || undefined,
+      kategori_id: filter.kategori_id || undefined,
+      kondisi: filter.kondisi || undefined,
+      page: filter.page > 1 ? String(filter.page) : undefined,
+    },
+  })
+}
 async function muatAlat() {
   loading.value = true
   galat.value = ''
@@ -51,6 +72,7 @@ watch(
     clearTimeout(penunda)
     penunda = setTimeout(() => {
       filter.page = 1
+      sinkronkanUrl()
       muatAlat()
     }, 400)
   },
@@ -60,15 +82,37 @@ watch(
   () => filter.kategori_id,
   () => {
     filter.page = 1
+    sinkronkanUrl()
+    muatAlat()
+  },
+)
+
+watch(
+  () => filter.kondisi,
+  () => {
+    filter.page = 1
+    sinkronkanUrl()
     muatAlat()
   },
 )
 
 function gantiHalaman(halaman) {
   filter.page = halaman
+  sinkronkanUrl()
   muatAlat()
 }
 
+async function hapus(alat) {
+  if (!confirm(`Hapus alat "${alat.nama}"?`)) return
+
+  try {
+    const hasil = await deleteAlat(alat.id)
+    toast.success(hasil.message)
+    muatAlat()
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  }
+}
 onMounted(() => {
   muatAlat()
   muatKategori()
@@ -98,6 +142,11 @@ onMounted(() => {
           :options="opsiKategori"
           placeholder="Semua kategori"
         />
+        <BaseSelect
+          v-model="filter.kondisi"
+          :options="opsiKondisi"
+          placeholder="Semua kondisi"
+        />
       </div>
 
       <AlertMessage :message="galat" />
@@ -112,6 +161,7 @@ onMounted(() => {
               <th>Lokasi</th>
               <th class="text-right">Tersedia</th>
               <th>Kondisi</th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody :class="{ memuat: loading }">
@@ -124,10 +174,20 @@ onMounted(() => {
               <td>{{ alat.kategori?.nama }}</td>
               <td>{{ alat.lokasi }}</td>
               <td class="text-right">
-                <strong>{{ alat.jumlah_tersedia }}</strong>
+                <strong :class="{ 'jumlah-kosong': alat.jumlah_tersedia === 0 }">{{ alat.jumlah_tersedia }}</strong>
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
+              <td>
+                <div class="actions">
+                  <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
+                    <AppIcon name="edit" :size="16" /> Ubah
+                  </BaseButton>
+                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
+                    <AppIcon name="trash" :size="16" /> Hapus
+                  </BaseButton>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -220,6 +280,10 @@ onMounted(() => {
   margin-top: 3px;
 }
 
+.jumlah-kosong {
+  color: var(--color-danger);
+}
+
 .text-right {
   text-align: right;
 }
@@ -251,4 +315,14 @@ code {
   }
 }
 </style>
+
+
+
+
+
+
+
+
+
+
 
