@@ -75,6 +75,105 @@ function gantiHalaman(halaman) {
   muat()
 }
 
+function hitungTerlambat(p) {
+  if (p.status !== 'dipinjam' || !p.tanggal_kembali_rencana) return 0
+
+  const tanggalRencana = new Date(`${p.tanggal_kembali_rencana}T00:00:00`)
+  const hariIni = new Date()
+  hariIni.setHours(0, 0, 0, 0)
+
+  const selisih = hariIni.getTime() - tanggalRencana.getTime()
+  return Math.max(0, Math.floor(selisih / (1000 * 60 * 60 * 24)))
+}
+
+function bukaBukti(p) {
+  router.push({
+    name: 'peminjaman-bukti',
+    params: { id: p.id },
+  })
+}
+
+async function unduhCsv() {
+  try {
+    const seluruhData = []
+    let halaman = 1
+    let halamanTerakhir = 1
+
+    do {
+      const hasil = await getPeminjaman({
+        status: filter.status,
+        search: filter.search,
+        page: halaman,
+        per_page: 100,
+      })
+
+      seluruhData.push(...hasil.data)
+      halamanTerakhir = hasil.meta.last_page
+      halaman += 1
+    } while (halaman <= halamanTerakhir)
+
+    if (seluruhData.length === 0) {
+      toast.error('Tidak ada data peminjaman untuk diekspor.')
+      return
+    }
+
+    const kolom = [
+      'Kode',
+      'Nama Peminjam',
+      'NIM',
+      'Nama Alat',
+      'Jumlah',
+      'Tanggal Pinjam',
+      'Rencana Kembali',
+      'Tanggal Dikembalikan',
+      'Status',
+      'Terlambat (hari)',
+    ]
+
+    const escapeCsv = (nilai) => {
+      const teks = String(nilai ?? '')
+      return `"${teks.replace(/"/g, '""')}"`
+    }
+
+    const baris = seluruhData.map((p) => [
+      p.kode,
+      p.nama_peminjam,
+      p.nim,
+      p.alat?.nama ?? '-',
+      p.jumlah,
+      p.tanggal_pinjam,
+      p.tanggal_kembali_rencana,
+      p.tanggal_kembali ?? '-',
+      p.status,
+      hitungTerlambat(p),
+    ])
+
+    const isiCsv = [
+      kolom.map(escapeCsv).join(','),
+      ...baris.map((barisData) => barisData.map(escapeCsv).join(',')),
+    ].join('\r\n')
+
+    const blob = new Blob(['\uFEFF' + isiCsv], {
+      type: 'text/csv;charset=utf-8;',
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const tanggal = new Date().toISOString().slice(0, 10)
+
+    link.href = url
+    link.download = `daftar-peminjaman-${filter.status || 'semua'}-${tanggal}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+
+    toast.success(`${seluruhData.length} data peminjaman berhasil diekspor.`)
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  }
+}
+
 async function kembalikan(p) {
   const konfirmasi = confirm(
     `Catat pengembalian ${p.jumlah} unit ${p.alat?.nama ?? 'alat'} dari ${p.nama_peminjam}?`,
@@ -129,11 +228,17 @@ onMounted(muat)
           </button>
         </div>
 
-        <div class="search-box">
-          <BaseInput
-            v-model="filter.search"
-            placeholder="Cari kode, nama peminjam, NIM, atau alat..."
-          />
+        <div class="toolbar-tools">
+          <div class="search-box">
+            <BaseInput
+              v-model="filter.search"
+              placeholder="Cari kode, nama peminjam, NIM, atau alat..."
+            />
+          </div>
+
+          <BaseButton variant="secondary" @click="unduhCsv">
+            Unduh CSV
+          </BaseButton>
         </div>
       </div>
 
@@ -152,6 +257,7 @@ onMounted(muat)
               <th>Alat</th>
               <th>Tanggal pinjam</th>
               <th>Rencana kembali</th>
+              <th>Terlambat (hari)</th>
               <th>Status</th>
               <th class="text-right">Aksi</th>
             </tr>
@@ -183,24 +289,36 @@ onMounted(muat)
               </td>
 
               <td>
+                <strong>{{ hitungTerlambat(p) }}</strong>
+              </td>
+
+              <td>
                 <StatusBadge
                   :value="p.terlambat ? 'terlambat' : p.status"
                 />
               </td>
 
               <td class="text-right">
-                <BaseButton
-                  v-if="p.status === 'dipinjam'"
-                  variant="secondary"
-                  size="sm"
-                  :loading="prosesId === p.id"
-                  @click="kembalikan(p)"
-                >
-                  <AppIcon name="undo" :size="16" />
-                  Kembalikan
-                </BaseButton>
+                <div class="action-buttons">
+                  <BaseButton
+                    variant="secondary"
+                    size="sm"
+                    @click="bukaBukti(p)"
+                  >
+                    Cetak Bukti
+                  </BaseButton>
 
-                <span v-else class="text-muted">-</span>
+                  <BaseButton
+                    v-if="p.status === 'dipinjam'"
+                    variant="secondary"
+                    size="sm"
+                    :loading="prosesId === p.id"
+                    @click="kembalikan(p)"
+                  >
+                    <AppIcon name="undo" :size="16" />
+                    Kembalikan
+                  </BaseButton>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -279,6 +397,13 @@ onMounted(muat)
   border-bottom-color: var(--color-primary);
 }
 
+.toolbar-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .search-box {
   width: 100%;
   max-width: 420px;
@@ -336,6 +461,13 @@ onMounted(muat)
   text-align: right;
 }
 
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .loading-state {
   padding: var(--space-6);
   text-align: center;
@@ -369,3 +501,10 @@ code {
   }
 }
 </style>
+
+
+
+
+
+
+

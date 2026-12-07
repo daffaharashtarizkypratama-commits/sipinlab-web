@@ -17,3 +17,9 @@ export async function kembalikanPeminjaman(id) {
   const { data } = await api.patch(`/peminjaman/${id}/kembali`)
   return data
 }
+
+// Mengambil detail transaksi peminjaman berdasarkan ID.
+export async function getPeminjamanById(id) {
+  const { data } = await api.get(`/peminjaman/${id}`)
+  return data
+}
