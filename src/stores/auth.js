@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import authService from '@/services/authService'
 
@@ -46,6 +46,15 @@ export const useAuthStore = defineStore('auth', () => {
 
       localStorage.removeItem('sipinlab_token')
       localStorage.removeItem('sipinlab_user')
+
+      // Hapus cache API ketika pengguna logout.
+      if ('caches' in window) {
+        try {
+          await caches.delete('sipinlab-api')
+        } catch (error) {
+          console.error('Gagal menghapus cache SIPINLAB:', error)
+        }
+      }
     }
   }
 
@@ -59,3 +68,4 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
   }
 })
+
