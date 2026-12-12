@@ -1,44 +1,61 @@
-# sipinlab-web
+﻿# SIPINLAB
+### Sistem Informasi Peminjaman Alat Laboratorium
 
-This template should help get you started developing with Vue 3 in Vite.
+SIPINLAB adalah aplikasi berbasis web untuk pengelolaan inventaris alat laboratorium, peminjaman, pengembalian, dan pemantauan stok.
 
-## Recommended IDE Setup
+## Demo Aplikasi
+- Frontend: https://sipinlab-frontend1.vercel.app
+- Backend API: https://sipinlab-api.onrender.com/api
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Fitur Utama
+- Autentikasi Admin dan Petugas.
+- Dashboard laboratorium.
+- Pengelolaan data alat dan kategori.
+- Pencatatan peminjaman dan pengembalian.
+- Pemantauan stok dan keterlambatan.
+- Profil pengguna.
+- Progressive Web App (PWA).
+- Dukungan offline.
 
-## Recommended Browser Setup
+## Teknologi
+- Frontend: Vue.js 3, Vite, JavaScript, Vue Router, Axios, Pinia.
+- Backend: Laravel, REST API, Laravel Sanctum.
+- Database: TiDB Cloud.
+- Deployment: Vercel dan Render.
+- Version Control: Git dan GitHub.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
+## Instalasi
+```bash
+git clone https://github.com/daffaharashtarizkypratama-commits/sipinlab-web.git
+cd sipinlab-web
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+Buat file .env:
+```env
+VITE_API_URL=https://sipinlab-api.onrender.com/api
+```
 
-```sh
+Jalankan aplikasi:
+```bash
 npm run dev
 ```
 
-### Compile and Minify for Production
-
-```sh
+## Build dan Lint
+```bash
 npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
 npm run lint
 ```
+
+## Akun Pengujian
+- Email: admin@sipinlab.test
+- Password: password
+
+## Versi
+v1.0.0
+
+## Pengembang
+Daffa Harashta Rizky Pratama
+Program Studi D3 Teknik Informatika
+Universitas Sebelas Maret
+2026
